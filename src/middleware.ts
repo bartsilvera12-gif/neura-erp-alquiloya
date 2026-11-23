@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { BLOQUEO_PAGO_MENSAJE, BLOQUEO_PAGO_PATH, erpBloqueadoPorFaltaDePago } from "@/lib/bloqueo-pago";
 
 /**
  * Refresca la sesión Supabase en cookies antes de Route Handlers / RSC.
@@ -71,6 +72,30 @@ export async function middleware(request: NextRequest) {
       const rewriteUrl = request.nextUrl.clone();
       rewriteUrl.pathname = "/alquiloya-legacy/index.html";
       return NextResponse.rewrite(rewriteUrl);
+    }
+  }
+
+  // ===== Acceso suspendido por falta de pago (sistema de Neura, por dominio) =====
+  // Solo en el host del ERP; NUNCA en los dominios públicos (alquiloya.com.py / www).
+  if (!publicHosts.includes(host)) {
+    if (await erpBloqueadoPorFaltaDePago(request.headers)) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ error: BLOQUEO_PAGO_MENSAJE }, { status: 402 });
+      }
+      if (pathname !== BLOQUEO_PAGO_PATH) {
+        const bloqueoUrl = request.nextUrl.clone();
+        bloqueoUrl.pathname = BLOQUEO_PAGO_PATH;
+        bloqueoUrl.search = "";
+        return NextResponse.redirect(bloqueoUrl, 307);
+      }
+      return NextResponse.next({ request });
+    }
+    // Rehabilitado: quien quedó en /bloqueado vuelve al inicio.
+    if (pathname === BLOQUEO_PAGO_PATH) {
+      const inicio = request.nextUrl.clone();
+      inicio.pathname = "/";
+      inicio.search = "";
+      return NextResponse.redirect(inicio, 307);
     }
   }
 
