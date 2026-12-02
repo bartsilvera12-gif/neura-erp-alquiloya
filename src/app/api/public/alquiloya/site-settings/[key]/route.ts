@@ -14,6 +14,7 @@ const PUBLIC_KEYS = new Set([
   "referidos_como_funciona",
   "referidos_terminos",
   "footer_aviso",
+  "planes_comparativa",
 ]);
 
 let bootstrapped = false;

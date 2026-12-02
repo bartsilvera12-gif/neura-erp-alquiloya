@@ -363,14 +363,15 @@ function PlanCard({ plan, onPick }) {
   );
 }
 
-function CompareTable() {
-  const cols = [
+// Tabla por defecto. El admin la puede editar en el ERP (Planes > Comparativa,
+// ticket #900); se guarda en site_settings 'planes_comparativa'.
+const COMPARE_DEFAULT_COLS = [
     { key: 'gratuito', name: 'Gratuito', subtitle: 'Dueño Directo' },
     { key: 'basico',   name: 'Básico',   subtitle: 'Dueño · Pago Único' },
     { key: 'starter',  name: 'Starter',  subtitle: 'Agente Independiente' },
     { key: 'premium',  name: 'Premium',  subtitle: 'Inmobiliaria / Top Pro' },
-  ];
-  const rows = [
+];
+const COMPARE_DEFAULT_ROWS = [
     ['Precio mensual',                'Gratis',         'Gs. 49.000',            'Gs. 149.000',                'Gs. 399.000'],
     ['Vigencia del anuncio / plan',   '30 días',        '30 días (fijo)',        'Recurrente',                 'Recurrente'],
     ['Capacidad de propiedades activas', '1',           '1',                     '15',                         '50'],
@@ -386,6 +387,27 @@ function CompareTable() {
     ['CRM integrado con WhatsApp',    '—',              '—',                     '—',                          'Sí'],
     ['Soporte técnico especializado', 'Básico',         'Básico',                'Sí',                         'Prioritario'],
   ];
+
+function CompareTable() {
+  const [cfg, setCfg] = React.useState(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch('/api/public/alquiloya/site-settings/planes_comparativa', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(body => {
+        if (cancelled || !body || !body.value) return;
+        const v = JSON.parse(body.value);
+        if (!v || !Array.isArray(v.columnas) || v.columnas.length !== 4 || !Array.isArray(v.filas) || v.filas.length === 0) return;
+        setCfg({
+          cols: v.columnas.map((c, i) => ({ key: String(c.key || COMPARE_DEFAULT_COLS[i].key), name: String(c.name || ''), subtitle: String(c.subtitle || '') })),
+          rows: v.filas.filter(f => f && f.label).map(f => [String(f.label), ...[0, 1, 2, 3].map(i => String((f.valores && f.valores[i]) || '—'))]),
+        });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  const cols = cfg ? cfg.cols : COMPARE_DEFAULT_COLS;
+  const rows = cfg ? cfg.rows : COMPARE_DEFAULT_ROWS;
   const cellStyle = (v) => ({
     fontSize: 13.5,
     color: v === '—' ? 'var(--ink-4)' : (v === 'Sí' ? 'var(--green)' : 'var(--ink-2)'),
@@ -412,7 +434,7 @@ function CompareTable() {
           ))}
         </div>
         {rows.map(([label, a, b, c, d], i) => (
-          <div key={label} style={{ display: 'grid', gridTemplateColumns: '1.4fr repeat(4, 1fr)', padding: '12px 18px', fontSize: 14, borderTop: '1px solid var(--line-2)', background: i % 2 ? 'var(--bg-2)' : '#fff', alignItems: 'center' }}>
+          <div key={i + label} style={{ display: 'grid', gridTemplateColumns: '1.4fr repeat(4, 1fr)', padding: '12px 18px', fontSize: 14, borderTop: '1px solid var(--line-2)', background: i % 2 ? 'var(--bg-2)' : '#fff', alignItems: 'center' }}>
             <div style={{ color: 'var(--ink-2)', fontWeight: 500 }}>{label}</div>
             <div style={cellStyle(a)}>{a}</div>
             <div style={cellStyle(b)}>{b}</div>
@@ -437,7 +459,7 @@ function CompareTable() {
               {rows.map(([label, ...vals], i) => {
                 const v = vals[planIdx];
                 return (
-                  <div key={label} style={{
+                  <div key={i + label} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '11px 16px', fontSize: 13.5,
                     borderTop: i === 0 ? 'none' : '1px solid var(--line-2)',
