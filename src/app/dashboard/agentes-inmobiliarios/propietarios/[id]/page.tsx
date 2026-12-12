@@ -79,6 +79,8 @@ export default async function PropietarioDetailPage({ params }: Props) {
           tipo="propietario"
           targetId={p.id}
           defaultEmail={p.email}
+          nombre={p.nombre}
+          telefono={p.telefono}
         />
       </div>
     </div>

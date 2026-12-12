@@ -76,6 +76,8 @@ export default async function AgenteDetailPage({ params }: Props) {
           tipo="agente"
           targetId={agente.id}
           defaultEmail={agente.email}
+          nombre={agente.nombre}
+          telefono={agente.whatsapp ?? agente.telefono}
         />
       </div>
 

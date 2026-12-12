@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fetchWithSupabaseSession } from "@/lib/api/fetch-with-supabase-session";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { CredencialesModal, type CredencialesData } from "@/components/CredencialesModal";
 import {
   SectionCard,
   emptyUsuarioForm,
@@ -187,6 +188,7 @@ export default function UsuarioDetalleClient({
   const [pwdLoading, setPwdLoading] = useState(false);
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+  const [resetCreds, setResetCreds] = useState<CredencialesData | null>(null);
 
   const [omniAgent, setOmniAgent] = useState(false);
   const [omniScheduleId, setOmniScheduleId] = useState<string>("");
@@ -415,6 +417,13 @@ export default function UsuarioDetalleClient({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof json.error === "string" ? json.error : "No se pudo actualizar");
       setPwdSuccess("Contraseña actualizada. El usuario puede iniciar sesión con la nueva clave.");
+      setResetCreds({
+        email: usuario.email,
+        tempPassword: pwdNew,
+        nombre: usuario.nombre ?? usuario.email,
+        telefono: usuario.telefono ?? null,
+        emailSent: false,
+      });
       setPwdNew("");
       setPwdNew2("");
       setTimeout(() => setPwdSuccess(null), 6000);
@@ -475,6 +484,9 @@ export default function UsuarioDetalleClient({
 
   return (
     <div className={`space-y-6 ${isModal ? "" : "max-w-3xl"}`}>
+      {resetCreds ? (
+        <CredencialesModal modo="reset" creds={resetCreds} onClose={() => setResetCreds(null)} />
+      ) : null}
       {!isModal && (
         <div className="flex items-center gap-2 text-sm text-gray-400">
           <Link href="/usuarios" className="hover:text-[#4FAEB2] transition-colors">

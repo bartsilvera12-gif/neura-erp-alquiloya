@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fetchWithSupabaseSession } from "@/lib/api/fetch-with-supabase-session";
+import { CredencialesModal, type CredencialesData } from "@/components/CredencialesModal";
 import type { ErpAgenteAccesoUsuario } from "@/lib/alquiloya/erp-agentes-inmobiliarios";
 
 type CreateResp = {
@@ -24,7 +25,11 @@ export function AccesoBlock({
   tipo,
   targetId,
   defaultEmail,
+  nombre,
+  telefono,
 }: {
+  nombre?: string | null;
+  telefono?: string | null;
   acceso: ErpAgenteAccesoUsuario | null;
   tipo: "agente" | "propietario";
   targetId: string;
@@ -48,6 +53,7 @@ export function AccesoBlock({
   const [resetBusy, setResetBusy] = useState(false);
   const [resetErr, setResetErr] = useState<string | null>(null);
   const [resetOk, setResetOk] = useState<string | null>(null);
+  const [resetCreds, setResetCreds] = useState<CredencialesData | null>(null);
 
   async function onResetPassword() {
     setResetErr(null); setResetOk(null);
@@ -62,9 +68,15 @@ export function AccesoBlock({
       });
       const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
       if (!res.ok || !data.success) throw new Error(data.error ?? `HTTP ${res.status}`);
-      setResetOk("Contraseña actualizada.");
+      setResetCreds({
+        email: acceso?.email ?? defaultEmail ?? "",
+        tempPassword: resetPwd,
+        nombre: nombre ?? "",
+        telefono: telefono ?? null,
+        emailSent: false,
+      });
       setResetPwd(""); setResetPwd2("");
-      setTimeout(() => { setResetOpen(false); setResetOk(null); }, 1500);
+      setResetOpen(false);
     } catch (e) {
       setResetErr(e instanceof Error ? e.message : "Error al resetear");
     } finally {
@@ -239,6 +251,9 @@ export function AccesoBlock({
         </div>
       )}
 
+      {resetCreds ? (
+        <CredencialesModal modo="reset" creds={resetCreds} onClose={() => setResetCreds(null)} />
+      ) : null}
       {modal ? <AccessCreatedModal data={modal} onClose={closeModal} /> : null}
     </aside>
   );
